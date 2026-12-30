@@ -1,0 +1,32 @@
+specVersion: "4.0"
+metadata:
+  name: zfi.trialbalance
+type: application
+server:
+  customMiddleware:
+    - name: trial-balance-service
+      beforeMiddleware: compression
+      configuration:
+        sample: true
+    - name: fiori-tools-proxy
+      afterMiddleware: compression
+      configuration:
+        ui5:
+          path:
+            - /resources
+            - /test-resources
+          url: https://ui5.sap.com
+          version: 1.148.15
+    - name: fiori-tools-appreload
+      afterMiddleware: compression
+      configuration:
+        port: 35729
+        path: webapp
+---
+specVersion: "4.0"
+kind: extension
+type: server-middleware
+metadata:
+  name: trial-balance-service
+middleware:
+  path: server/middleware.js

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
+# Deployment to the development system. QAS and PRD receive the app by transport.
+specVersion: "4.0"
+metadata:
+  name: zfi.trialbalance
+type: application
+builder:
+  customTasks:
+    - name: deploy-to-abap
+      afterTask: generateCachebusterInfo
+      configuration:
+        target:
+          destination: BAS_CONNECT_NEW # used in BAS
+          url: https://my433488.s4hana.cloud.sap # used in VS Code
+          scp: true
+          authenticationType: reentranceTicket
+        app:
+          name: ZTRIALBALANCE
+          description: Trial balance
+          package: REPLACE_WITH_PACKAGE
+          transport: REPLACE_WITH_TRANSPORT

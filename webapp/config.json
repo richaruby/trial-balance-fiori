@@ -1,0 +1,70 @@
+{
+  "_help": "null = find the name in $metadata. If the app cannot find exactly one match it stops and lists the candidates; write the right name here. Set confirmed to true once you have compared the names with SAP.",
+  "companyCodes": ["2000", "3000"],
+  "defaultLedger": "0L",
+  "fiscalYearStartMonth": 4,
+  "mapping": {
+    "confirmed": true,
+    "entitySet": "C_TRIALBALANCE",
+    "navigation": null,
+    "parameters": {
+      "from": null,
+      "to": null,
+      "extra": {}
+    },
+    "measures": {
+      "opening": null,
+      "debit": null,
+      "credit": null,
+      "closing": null
+    },
+    "creditSign": "auto",
+    "fixedFilters": {},
+    "dimensions": {
+      "GLAccount": {
+        "field": null,
+        "text": null
+      },
+      "Customer": {
+        "field": null,
+        "text": null
+      },
+      "Material": {
+        "field": null,
+        "text": null
+      },
+      "SoldProduct": {
+        "field": null,
+        "text": null
+      },
+      "ProductGroup": {
+        "field": null,
+        "text": null
+      },
+      "MaterialGroup": {
+        "field": null,
+        "text": null
+      },
+      "ProfitCenter": {
+        "field": null,
+        "text": null
+      },
+      "Segment": {
+        "field": null,
+        "text": null
+      },
+      "Plant": {
+        "field": null,
+        "text": null
+      },
+      "CompanyCode": {
+        "field": null,
+        "text": null
+      },
+      "Ledger": {
+        "field": null,
+        "text": null
+      }
+    }
+  }
+}

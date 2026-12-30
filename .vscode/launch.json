@@ -1,0 +1,7 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Trial balance: sample data", "type": "node-terminal", "request": "launch", "command": "npm run sample" },
+    { "name": "Trial balance: SAP (.env)", "type": "node-terminal", "request": "launch", "command": "npm start" }
+  ]
+}

@@ -1,0 +1,6 @@
+.tbFilters > .sapMFlexItem { margin: 0 1.25rem .75rem 0; }
+.tbTable .sapMListTblCell { vertical-align: middle; }
+.tbTable .sapMListTblFooter .sapMText { font-weight: bold; white-space: pre-line; }
+.tbCard { background: var(--sapTile_Background, #fff); border-radius: .75rem; box-shadow: var(--sapContent_Shadow0, 0 0 2px rgb(34 53 72 / .2), 0 2px 4px rgb(34 53 72 / .2)); }
+.tbCard > .sapMFlexItem { min-width: 0; }
+.tbSample { font-weight: bold; }
