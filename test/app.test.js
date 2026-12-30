@@ -42,7 +42,7 @@ test('finds renamed fields, follows pages, turns negative credits, balances to z
   assert.equal(d.creditSign, 'negative');
   assert.deepEqual(warns(check({ rows: d.rows })), []);
   assert.ok(a.sap.log.every(l => l.method === 'GET'));
-  assert.match(a.sap.log.find(l => l.url.includes('/Results')).url, /C_TRIALBALANCE\(P_FromPostingDate=datetime'2026-09-01T00:00:00',P_ToPostingDate=datetime'2026-12-31T00:00:00'\)\/Results.*CompanyCode eq '2000' and Ledger eq '0L'/);
+  assert.match(a.sap.log.find(l => l.url.includes('/Results')).url, /TrialBalance\(P_FromPostingDate=datetime'2026-09-01T00:00:00',P_ToPostingDate=datetime'2026-12-31T00:00:00'\)\/Results.*CompanyCode eq '2000' and Ledger eq '0L'/);
   assert.ok(a.sap.log.some(l => l.url.includes("CompanyCode eq '3000' and Ledger eq '0L'")));
 });
 

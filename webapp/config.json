@@ -5,7 +5,7 @@
   "fiscalYearStartMonth": 4,
   "mapping": {
     "confirmed": true,
-    "entitySet": "C_TRIALBALANCE",
+    "entitySet": "TrialBalance",
     "navigation": null,
     "parameters": {
       "from": null,

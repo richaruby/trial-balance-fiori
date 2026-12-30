@@ -38,7 +38,7 @@
         <IconTabHeader id="tabs" visible="{view>/ready}" selectedKey="{view>/state/tab}" select=".onTab" items="{path: 'view>/tabs', templateShareable: false}" class="sapUiSmallMarginBottom">
           <items><IconTabFilter key="{view>key}" text="{view>text}"/></items>
         </IconTabHeader>
-        <MessageStrip id="sampleStrip" visible="{view>/sample}" type="Warning" showIcon="true" text="{i18n>sampleStrip}" class="sapUiSmallMarginBottom"/>
+        <MessageStrip id="sampleStrip" visible="{= !!${view>/sample} }" type="Warning" showIcon="true" text="{i18n>sampleStrip}" class="sapUiSmallMarginBottom"/>
         <MessageStrip id="warnStrip" visible="{= !!${view>/warnText} &amp;&amp; ${view>/mode} === 'table' }" type="Warning" showIcon="true" text="{view>/warnText}" class="sapUiSmallMarginBottom">
           <link><Link text="{i18n>openChecks}" press=".onOpenChecks"/></link>
         </MessageStrip>

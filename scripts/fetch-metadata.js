@@ -12,7 +12,7 @@ try {
   const r = await createHttpClient(s)('$metadata', 'application/xml');
   if (r.status !== 200) throw new Error(`SAP answered with HTTP ${r.status}.${r.status === 401 ? ' Check SAP_USER and SAP_PASSWORD in .env. Repeated wrong attempts can lock the user.' : r.status === 403 ? ' Check the communication arrangement for the Trial Balance API.' : ''}`);
   const md = load('metadata').parseMetadata(r.body);
-  const file = process.env.TB_METADATA_FILE || path.join(root, 'metadata', 'C_TRIALBALANCE_CDS.xml');
+  const file = process.env.TB_METADATA_FILE || path.join(root, 'metadata', 'ZUI_TRIALBALANCE_O2.xml');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, r.body);
   console.log(`Saved ${file}\n\nNames the app will use:`);

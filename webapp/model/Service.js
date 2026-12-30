@@ -1,7 +1,7 @@
 sap.ui.define(['./AppError', './metadata', './mapping', './tb'], (AppError, metadata, mapping, tb) => {
   'use strict';
 
-  const NAME = 'C_TRIALBALANCE_CDS/';
+  const NAME = 'ZUI_TRIALBALANCE_O2/';
 
   function sapMessage(text) {
     try {
@@ -20,8 +20,8 @@ sap.ui.define(['./AppError', './metadata', './mapping', './tb'], (AppError, meta
     const msg = sapMessage(text);
     const said = msg ? `SAP said: ${msg}` : `SAP answered with HTTP ${status}.`;
     if (status === 401) return new AppError('SAP_401', 'SAP did not accept the user or password', said, 'In the launchpad, sign in again. If you run it locally, check SAP_USER and SAP_PASSWORD in .env, then restart the app. Repeated attempts with a wrong password can lock the user.', status);
-    if (status === 403) return new AppError('SAP_403', 'You may not read the trial balance', said, 'Check that the communication arrangement for the Trial Balance API is active and uses this user.', status);
-    if (status === 404) return new AppError('SAP_404', 'SAP could not find the trial balance service', said, 'Check the system address (it needs the "-api" host) and that the communication arrangement is active.', status);
+    if (status === 403) return new AppError('SAP_403', 'You may not read the trial balance', said, 'In the launchpad, your business role needs the Trial Balance app and rights for the company code and ledger. Locally, check that the communication arrangement for this service uses your user.', status);
+    if (status === 404) return new AppError('SAP_404', 'SAP could not find the trial balance service', said, 'Check that the service binding ZUI_TRIALBALANCE_O2 is published in this system. Locally, SAP_BASE_URL needs the "-api" host.', status);
     if (/DBSQL|abnormally terminated|time.?out/i.test(msg) || status === 504) return new AppError('SAP_TOO_LARGE', 'The request was too large for SAP', said, 'Choose a shorter period or one company code. SAP recommends reading one fiscal period at a time.', status);
     if (status === 400) return new AppError('SAP_400', 'SAP rejected the request', said, 'A parameter, filter or field name may be wrong. Compare webapp/config.json with $metadata (npm run metadata).', status);
     return new AppError('SAP_ERROR', 'SAP could not complete the request', said, 'Try again. If it keeps failing, check the service in SAP.', status);

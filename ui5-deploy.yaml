@@ -17,5 +17,5 @@ builder:
         app:
           name: ZTRIALBALANCE
           description: Trial balance
-          package: REPLACE_WITH_PACKAGE
+          package: ZFI_TRIAL_BALANCE
           transport: REPLACE_WITH_TRANSPORT

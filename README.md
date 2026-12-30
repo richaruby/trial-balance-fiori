@@ -1,6 +1,6 @@
 # Trial balance (SAPUI5 / Fiori)
 
-A Fiori app for the SAP S/4HANA Cloud service `C_TRIALBALANCE_CDS`, with drill-down in any order.
+A Fiori app for the custom OData V2 service `ZUI_TRIALBALANCE_O2` (package `ZFI_TRIAL_BALANCE`), with drill-down in any order.
 It needs Node.js 20.11 or later.
 
 ## Run it in Visual Studio Code
@@ -36,10 +36,10 @@ Clone the repository, run `npm install`, create `.env`, then `npm start`. Keep t
 
 ## Deploy to the Fiori launchpad
 
-The deployed app calls `/sap/opu/odata/sap/C_TRIALBALANCE_CDS/` in the system it runs in, as the signed-in user.
+The deployed app calls `/sap/opu/odata/sap/ZUI_TRIALBALANCE_O2/` in the system it runs in, as the signed-in user.
 It contains no URL, user or password, so the same build works in every system. `.env` and `server/` are not deployed.
 
-1. Enter the package and transport in `ui5-deploy.yaml`.
+1. Enter the transport number in `ui5-deploy.yaml`.
 2. Run `npm run deploy-test`. It signs in through the browser and checks the deployment without changing anything.
 3. Run `npm run deploy`. It uploads the app to the development system.
 4. In ADT, create the IAM app and business catalog for the tile, and add the service. The intent is `TrialBalance-display`.

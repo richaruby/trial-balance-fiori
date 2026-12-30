@@ -1,6 +1,8 @@
+import fs from 'node:fs';
 import { AppError } from './errors.js';
 
-export const SERVICE = '/sap/opu/odata/sap/C_TRIALBALANCE_CDS/';
+// The service address is kept in one place: the app's manifest.
+export const SERVICE = JSON.parse(fs.readFileSync(new URL('../webapp/manifest.json', import.meta.url), 'utf8'))['sap.app'].dataSources.mainService.uri;
 
 // Read-only client for local use. It can only send GET, and only below SERVICE on the configured host.
 // SAP's own errors are passed on with their status; the page explains them.

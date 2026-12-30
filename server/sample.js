@@ -32,17 +32,17 @@ const FY_START = 4;
 
 export const SAMPLE_METADATA = `<?xml version="1.0"?><!-- Invented for sample mode. NOT SAP's metadata. -->
 <edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" xmlns:sap="http://www.sap.com/Protocols/SAPData"><edmx:DataServices><Schema Namespace="SAMPLE">
-<EntityType Name="C_TRIALBALANCEParameters"><Key><PropertyRef Name="P_FromPostingDate"/><PropertyRef Name="P_ToPostingDate"/></Key>
+<EntityType Name="TrialBalanceParameters"><Key><PropertyRef Name="P_FromPostingDate"/><PropertyRef Name="P_ToPostingDate"/></Key>
 <Property Name="P_FromPostingDate" Type="Edm.DateTime"/><Property Name="P_ToPostingDate" Type="Edm.DateTime"/>
 <NavigationProperty Name="Results" Relationship="SAMPLE.ToResults" FromRole="P" ToRole="R"/></EntityType>
-<EntityType Name="C_TRIALBALANCEResult"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.String"/>
+<EntityType Name="TrialBalanceResult"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.String"/>
 ${DIMS.map(d => `<Property Name="${d}" Type="Edm.String" sap:aggregation-role="dimension" sap:text="${d}Name"/><Property Name="${d}Name" Type="Edm.String"/>`).join('\n')}
 <Property Name="CompanyCodeCurrency" Type="Edm.String" sap:semantics="currency-code"/>
 ${Object.values(M).map(m => `<Property Name="${m}" Type="Edm.Decimal" sap:aggregation-role="measure" sap:unit="${m}_E"/><Property Name="${m}_E" Type="Edm.String" sap:semantics="currency-code"/>`).join('\n')}
 </EntityType>
 ${['CompanyCode', 'Ledger'].map(d => `<EntityType Name="${d}Type"><Key><PropertyRef Name="${d}"/></Key><Property Name="${d}" Type="Edm.String" sap:text="${d}Name"/><Property Name="${d}Name" Type="Edm.String"/></EntityType>`).join('\n')}
-<Association Name="ToResults"><End Type="SAMPLE.C_TRIALBALANCEParameters" Role="P"/><End Type="SAMPLE.C_TRIALBALANCEResult" Role="R"/></Association>
-<EntityContainer Name="C"><EntitySet Name="C_TRIALBALANCE" EntityType="SAMPLE.C_TRIALBALANCEParameters"/><EntitySet Name="C_TRIALBALANCEResults" EntityType="SAMPLE.C_TRIALBALANCEResult"/>
+<Association Name="ToResults"><End Type="SAMPLE.TrialBalanceParameters" Role="P"/><End Type="SAMPLE.TrialBalanceResult" Role="R"/></Association>
+<EntityContainer Name="C"><EntitySet Name="TrialBalance" EntityType="SAMPLE.TrialBalanceParameters"/><EntitySet Name="TrialBalanceResults" EntityType="SAMPLE.TrialBalanceResult"/>
 <EntitySet Name="CompanyCode" EntityType="SAMPLE.CompanyCodeType"/><EntitySet Name="Ledger" EntityType="SAMPLE.LedgerType"/></EntityContainer>
 </Schema></edmx:DataServices></edmx:Edmx>`;
 
@@ -120,7 +120,7 @@ export function createSampleClient(today = new Date()) {
     if (set === 'CompanyCode' || set === 'Ledger') {
       return JSON.stringify({ d: { results: Object.entries(NAMES[set]).map(([k, v]) => ({ [set]: k, [`${set}Name`]: v })) } });
     }
-    const p = /^C_TRIALBALANCE\(P_FromPostingDate=datetime'(\d{4}-\d\d-\d\d)T00:00:00',P_ToPostingDate=datetime'(\d{4}-\d\d-\d\d)T00:00:00'\)\/Results$/.exec(decodeURIComponent(set));
+    const p = /^TrialBalance\(P_FromPostingDate=datetime'(\d{4}-\d\d-\d\d)T00:00:00',P_ToPostingDate=datetime'(\d{4}-\d\d-\d\d)T00:00:00'\)\/Results$/.exec(decodeURIComponent(set));
     if (!p) throw new Error(`Sample mode cannot answer ${set}`);
     const [, from, to] = p, select = url.searchParams.get('$select').split(',');
     const keep = parseFilter(url.searchParams.get('$filter'));

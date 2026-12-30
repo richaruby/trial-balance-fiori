@@ -2,7 +2,7 @@
   "name": "trial-balance-fiori",
   "version": "1.0.0",
   "private": true,
-  "description": "SAPUI5 trial balance with drill-down on SAP S/4HANA Cloud service C_TRIALBALANCE_CDS",
+  "description": "SAPUI5 trial balance with drill-down on SAP S/4HANA Cloud service ZUI_TRIALBALANCE_O2",
   "type": "module",
   "engines": {
     "node": ">=20.11"
