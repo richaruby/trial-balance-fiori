@@ -1,4 +1,7 @@
-# Trial balance (SAPUI5 / Fiori)
+# Customer profitability and trial balance (SAPUI5 / Fiori)
+
+The app opens with **Customer profitability** (CDS view `ZC_CustomerProfit`). Use the buttons at the top to switch to **Trial balance** (`ZC_TrialBalance`).
+Which G/L accounts are sales, discount and cost, and the limit to 5-series customers, are set in the CDS view `ZI_CustomerProfit`, not in the app.
 
 A Fiori app for the custom OData V2 service `ZUI_TRIALBALANCE_O2` (package `ZFI_TRIAL_BALANCE`), with drill-down in any order.
 It needs Node.js 20.11 or later.
@@ -25,7 +28,7 @@ Compare one month and one company code with SAP's own Trial Balance app before y
 |---|---|
 | `webapp/view`, `webapp/controller` | The Fiori screen |
 | `webapp/model` | SAP requests, field mapping, totals, checks, Excel |
-| `webapp/config.json` | Company codes, ledger, fiscal year start (April is assumed), field names |
+| `webapp/config.json` | Company codes, ledger, fiscal year start (April is assumed), field names, notes shown under Checks |
 | `server/` | Local development only: reads SAP with the user from `.env`, or gives sample data. Not deployed |
 
 Commands: `npm test` runs the tests, `npm run build` creates `dist/`.

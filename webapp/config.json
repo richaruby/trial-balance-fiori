@@ -3,6 +3,16 @@
   "companyCodes": ["2000", "3000"],
   "defaultLedger": "0L",
   "fiscalYearStartMonth": 4,
+  "profit": {
+    "notes": [
+      "Only customers with a number starting with 5 are included.",
+      "Own-unit and group-company sales are included when they are posted to such a customer.",
+      "Price variances (accounts 415xxxxx) are not part of cost of goods sold."
+    ],
+    "openQuestions": [
+      { "title": "Account 41000000 is left out", "text": "Revenue Domestic - Product is not in the G/L grouping. Decide whether it counts as sales, then change ZI_CustomerProfit or remove this line from webapp/config.json." }
+    ]
+  },
   "mapping": {
     "confirmed": true,
     "entitySet": "TrialBalance",

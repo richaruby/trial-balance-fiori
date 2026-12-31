@@ -10,7 +10,7 @@ import { SERVICE } from '../server/sap.js';
 import { PASS, USER, startMock } from './mock-sap.js';
 import { load } from './ui5-loader.js';
 
-const Service = load('Service'), { totals, view, runChecks, crossesFiscalYear } = load('calc'), { workbook } = load('xlsx');
+const Service = load('Service'), { totals, view, runChecks, crossesFiscalYear } = load('calc'), { workbook } = load('xlsx'), profit = load('profit');
 const CFG = JSON.parse(fs.readFileSync(new URL('../webapp/config.json', import.meta.url)));
 CFG.mapping.confirmed = false; // the stand-in system has other names than SAP
 const Q = { from: '2026-09', to: '2026-12', ledger: '0L', companies: ['2000', '3000'], path: [] };
@@ -126,4 +126,57 @@ test('.env is read literally, and sample mode needs a missing file or the sample
 test('Excel file is written', () => {
   const b = workbook({ sheet: 'A/B', title: 'T', info: [['Period', 'x']], head: ['Code', 'Name', 'Currency', 'O', 'D', 'C', 'E'], rows: [['1', '=1', 'INR', 1, 2, 0, 3]], sums: [['Total', '', 'INR', 1, 2, 0, 3]] });
   assert.equal(String.fromCharCode(...b.slice(0, 2)), 'PK');
+});
+
+const readProfit = async (a, by, p = [], more = {}) => { if (!a.service.map) await a.service.open(); return (await a.service.readProfit({ ...Q, by, path: p, ...more })).rows; };
+const amounts = rows => profit.totals(rows).map(({ qty, ...t }) => t);
+
+test('profitability: tabs, months and drill-down give the same totals, for one or both companies', async t => {
+  const a = await setup(t), want = profit.totals(await readProfit(a, 'Month'));
+  assert.ok(want[0].gross > 0 && want[0].cogs > 0 && want[0].discount > 0);
+  assert.deepEqual((await readProfit(a, 'Month')).map(r => r.key).sort(), ['2026-09', '2026-10', '2026-11', '2026-12']);
+  for (const d of profit.DIMS) assert.deepEqual(profit.totals(await readProfit(a, d.id)).map(x => ({ ...x, qty: {} })), want.map(x => ({ ...x, qty: {} })), d.id);
+  const [one, two] = await Promise.all(['2000', '3000'].map(c => readProfit(a, 'Customer', [], { companies: [c] })));
+  assert.deepEqual(amounts([...one, ...two]), amounts(await readProfit(a, 'Customer')));
+  const p = [];
+  let rows = await readProfit(a, 'Customer');
+  for (const [i, next] of ['Product', 'ProfitCenter', 'GLAccount'].entries()) {
+    const row = rows[0];
+    p.push({ dim: ['Customer', 'Product', 'ProfitCenter'][i], key: row.key });
+    rows = await readProfit(a, next, p);
+    assert.deepEqual(amounts(rows), amounts([row]));
+  }
+  assert.ok(a.sap.log.some(l => /CustomerProfit\(.*CompanyCode eq '2000' and Ledger eq '0L' and Customer eq '/.test(l.url)));
+});
+
+test('profitability: fiscal periods, units, percentages and order', async t => {
+  assert.deepEqual([[2026, '6'], [2026, '009'], [2026, '10'], [2026, '16']].map(([y, p]) => profit.monthOf(y, p, 4)), ['2026-09', '2026-12', '2027-01', '2027-03']);
+  assert.deepEqual(profit.months('2026-11', '2027-02'), ['2026-11', '2026-12', '2027-01', '2027-02']);
+  const raw = (Product, BaseUnit, SoldQuantity, IssuedQuantity, g, d, c) => ({ Product, ProductName: '', CompanyCodeCurrency: 'INR', BaseUnit, SoldQuantity, IssuedQuantity, GrossRevenue: g, Discount: d, NetRevenue: String(g - d), CostOfGoodsSold: c, GrossMargin: String(g - d - c) });
+  const rows = profit.normalise('Product', [raw('A', 'BAG', '10', '0', '100', '0', '0'), raw('A', 'PC', '5', '105.5', '50', '0', '90'), raw('A', '', '0.000', '0.000', '0', '10', '0'), raw('B', 'PC', '-2', '0', '-20', '0', '0')], 4);
+  assert.deepEqual(rows[0].qty, { BAG: { sold: 10, issued: 0 }, PC: { sold: 5, issued: 105.5 } });
+  assert.deepEqual([rows[0].gross, rows[0].discount, rows[0].net, rows[0].cogs, rows[0].margin], [150, 10, 140, 90, 50]);
+  assert.equal(Math.round(profit.percent(rows[0]) * 10) / 10, 35.7);
+  assert.equal(profit.percent(rows[1]), null); // no percentage on negative sales
+  assert.deepEqual(profit.view(rows, { order: 'lowMargin' }).map(r => r.key), ['B', 'A']);
+  assert.deepEqual(profit.view(rows, { find: 'b' }).map(r => r.key), ['B']);
+});
+
+test('profitability: checks find the problems, and a missing service is explained', async t => {
+  const row = (key, net, cogs, qty = {}) => ({ key, text: '', cur: 'INR', gross: net, discount: 0, net, cogs, margin: net - cogs, qty });
+  const products = [row('A', 100, 60, { BAG: { sold: 1, issued: 0 }, PC: { sold: 0, issued: 10 } }), row('B', 0, 5), row('C', 7, 0, { PC: { sold: 1, issued: 1 } })];
+  const run = o => profit.runChecks({ top: { months: [row('2026-12', 107, 65)], customers: [row('X', 107, 65)], products }, rows: products, path: [], ...o }).filter(c => c.state === 'warn').map(c => c.title);
+  assert.deepEqual(run(), ['Cost but no sales: 1 products', 'Sales but no cost: 1 products', 'Quantity issued at zero cost: 1 products', 'Sold and issued in different units: 1 products']);
+  assert.ok(run({ top: { months: [row('m', 100, 65)], customers: [], products } }).includes('Totals differ between tabs'));
+  assert.ok(run({ path: [{}], parent: [row('X', 90, 65)] }).includes('Breakdown does not match'));
+  assert.ok(run({ rows: [{ ...products[0], margin: 1 }] }).includes('Amounts do not add up'));
+  await fails(readProfit(await setup(t, { metadata: x => x.replace(/<EntitySet Name="CustomerProfit".*?\/>/, '') }), 'Customer'), 'PROFIT_SETUP');
+  await fails(readProfit(await setup(t, { metadata: x => x.replace('Name="SoldQuantity"', 'Name="Other"') }), 'Customer'), 'PROFIT_SETUP');
+});
+
+test('Excel file holds percentages and more than 26 columns', () => {
+  const text = new TextDecoder().decode(workbook({ sheet: 'S', title: 'T', info: [], head: Array(28).fill('H'), rows: [['1', 'x', 'INR', 1, { pct: 0.25 }, { pct: null }, ...Array(22).fill(1)]], sums: [['Total', '', 'INR', 1, { pct: 0.25, f: 'IF(D#>0,D#/D#,"")' }, { pct: null }, ...Array(22).fill(1)]] }));
+  assert.match(text, /s="7"><v>0\.25<\/v>/);
+  assert.match(text, /<f>IF\(D5&gt;0,D5\/D5,&quot;&quot;\)<\/f>/);
+  assert.match(text, /r="AB4"/);
 });

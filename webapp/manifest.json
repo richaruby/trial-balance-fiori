@@ -15,8 +15,11 @@
     "resources": { "css": [{ "uri": "css/style.css" }] },
     "routing": {
       "config": { "routerClass": "sap.m.routing.Router", "type": "View", "viewType": "XML", "path": "zfi.trialbalance.view", "controlId": "app", "controlAggregation": "pages", "transition": "show", "async": true },
-      "routes": [{ "name": "start", "pattern": "", "target": "main" }, { "name": "view", "pattern": "view/{n}", "target": "main" }],
-      "targets": { "main": { "id": "main", "name": "Main" } }
+      "routes": [
+        { "name": "profit", "pattern": "", "target": "profit" }, { "name": "profitView", "pattern": "profit/{n}", "target": "profit" },
+        { "name": "trial", "pattern": "trial-balance", "target": "main" }, { "name": "trialView", "pattern": "trial-balance/{n}", "target": "main" }
+      ],
+      "targets": { "profit": { "id": "profit", "name": "Profit" }, "main": { "id": "main", "name": "Main" } }
     },
     "rootView": { "viewName": "zfi.trialbalance.view.App", "type": "XML", "async": true, "id": "app" }
   }

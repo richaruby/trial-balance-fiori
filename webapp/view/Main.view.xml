@@ -3,10 +3,13 @@
   <f:DynamicPage id="page" toggleHeaderOnTitleClick="true" busyIndicatorDelay="0">
     <f:title>
       <f:DynamicPageTitle>
-        <f:heading><Title text="{i18n>appTitle}" level="H1"/></f:heading>
+        <f:heading><Title text="{i18n>trialTitle}" level="H1"/></f:heading>
         <f:expandedContent><Text text="{view>/companyText}"/></f:expandedContent>
         <f:snappedContent><Text text="{view>/companyText}, {view>/periodText}"/></f:snappedContent>
         <f:actions>
+          <SegmentedButton id="report" selectedKey="{view>/report}" selectionChange=".onReport"><items>
+            <SegmentedButtonItem key="profit" text="{i18n>profitTitle}"/><SegmentedButtonItem key="trial" text="{i18n>trialTitle}"/>
+          </items></SegmentedButton>
           <ObjectStatus id="system" class="sapUiHideOnPhone" text="{view>/system}" state="{= ${view>/sample} ? 'Warning' : 'None' }"/>
           <Button id="refresh" text="{i18n>refresh}" press=".onRefresh"/>
           <Button id="excel" text="{i18n>excel}" type="Emphasized" press=".onExcel" enabled="{view>/canExport}"/>
@@ -21,7 +24,7 @@
           <VBox><Label text="{i18n>to}" labelFor="to"/>
             <Select id="to" width="11rem" selectedKey="{view>/state/to}" change=".onFilter" items="{path: 'view>/months', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></Select></VBox>
           <VBox><Label text="{i18n>company}" labelFor="company"/>
-            <Select id="company" width="14rem" selectedKey="{view>/state/company}" change=".onFilter" items="{path: 'view>/companies', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></Select></VBox>
+            <MultiComboBox id="company" width="24rem" class="tbCompany" selectedKeys="{view>/state/companies}" selectionFinish=".onCompanies" showSelectAll="true" items="{path: 'view>/companies', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></MultiComboBox></VBox>
           <VBox><Label text="{i18n>ledger}" labelFor="ledger"/>
             <Select id="ledger" width="11rem" selectedKey="{view>/state/ledger}" change=".onFilter" items="{path: 'view>/ledgers', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></Select></VBox>
           <VBox><Label text="{i18n>rows}" labelFor="show"/>

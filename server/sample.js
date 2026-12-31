@@ -12,8 +12,8 @@ const NAMES = {
     41000000: 'REVENUE DOMESTIC FINISHED GOODS', 44000000: 'SALES DISCOUNTS', 51000000: 'COST OF GOODS SOLD', 61000000: 'SALARIES AND WAGES', 62000000: 'RENT', 63000000: 'FREIGHT OUTWARD',
   },
   Customer: {
-    90000101: 'SAMPLE RETAIL NORTH', 90000102: 'SAMPLE RETAIL SOUTH', 90000103: 'EXAMPLE DEPARTMENT STORES', 90000104: 'EXAMPLE FASHION OUTLETS', 90000105: 'DEMO ONLINE TRADING',
-    90000106: 'DEMO WHOLESALE WEST', 90000107: 'PLACEHOLDER GARMENTS', 90000108: 'PLACEHOLDER BOUTIQUES', 90000109: 'TEST MALL STORES', 90000110: 'TEST EXPORT HOUSE',
+    50000101: 'SAMPLE RETAIL NORTH', 50000102: 'SAMPLE RETAIL SOUTH', 50000103: 'EXAMPLE DEPARTMENT STORES', 50000104: 'EXAMPLE FASHION OUTLETS', 50000105: 'DEMO ONLINE TRADING',
+    50000106: 'DEMO WHOLESALE WEST', 50000107: 'PLACEHOLDER GARMENTS', 50000108: 'PLACEHOLDER BOUTIQUES', 50000109: 'TEST MALL STORES', 50000110: 'TEST EXPORT HOUSE',
   },
   Supplier: { 80000201: 'SAMPLE COTTON MILLS', 80000202: 'EXAMPLE YARN SUPPLY', 80000203: 'DEMO TRIMS AND BUTTONS', 80000204: 'TEST LOGISTICS' },
   Product: {
@@ -28,6 +28,10 @@ const NAMES = {
 };
 NAMES.SoldProduct = NAMES.Product;
 const M = { opening: 'StartingBalanceAmtInCoCodeCrcy', debit: 'DebitAmountInCoCodeCrcy', credit: 'CreditAmountInCoCodeCrcy', closing: 'EndingBalanceAmtInCoCodeCrcy' };
+// Customer profitability: which accounts of the invented chart are sales, discount and cost
+const P_ACCOUNTS = { 41000000: 'sales', 44000000: 'discount', 51000000: 'cogs' };
+const P_DIMS = ['CompanyCode', 'Ledger', 'LedgerFiscalYear', 'FiscalPeriod', 'GLAccount', 'Customer', 'Product', 'SoldProductGroup', 'ProfitCenter'];
+const P_AMOUNTS = ['GrossRevenue', 'Discount', 'NetRevenue', 'CostOfGoodsSold', 'GrossMargin'], P_QUANTITIES = ['SoldQuantity', 'IssuedQuantity'];
 const FY_START = 4;
 
 export const SAMPLE_METADATA = `<?xml version="1.0"?><!-- Invented for sample mode. NOT SAP's metadata. -->
@@ -41,8 +45,18 @@ ${DIMS.map(d => `<Property Name="${d}" Type="Edm.String" sap:aggregation-role="d
 ${Object.values(M).map(m => `<Property Name="${m}" Type="Edm.Decimal" sap:aggregation-role="measure" sap:unit="${m}_E"/><Property Name="${m}_E" Type="Edm.String" sap:semantics="currency-code"/>`).join('\n')}
 </EntityType>
 ${['CompanyCode', 'Ledger'].map(d => `<EntityType Name="${d}Type"><Key><PropertyRef Name="${d}"/></Key><Property Name="${d}" Type="Edm.String" sap:text="${d}Name"/><Property Name="${d}Name" Type="Edm.String"/></EntityType>`).join('\n')}
+<EntityType Name="CustomerProfitParameters"><Key><PropertyRef Name="P_FromPostingDate"/><PropertyRef Name="P_ToPostingDate"/></Key>
+<Property Name="P_FromPostingDate" Type="Edm.DateTime"/><Property Name="P_ToPostingDate" Type="Edm.DateTime"/>
+<NavigationProperty Name="Results" Relationship="SAMPLE.ToProfit" FromRole="P" ToRole="R"/></EntityType>
+<EntityType Name="CustomerProfitResult"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.String"/>
+${P_DIMS.map(d => `<Property Name="${d}" Type="Edm.String"/><Property Name="${d}Name" Type="Edm.String"/>`).join('\n')}
+<Property Name="CompanyCodeCurrency" Type="Edm.String"/><Property Name="BaseUnit" Type="Edm.String"/>
+${[...P_AMOUNTS, ...P_QUANTITIES].map(m => `<Property Name="${m}" Type="Edm.Decimal"/>`).join('\n')}
+</EntityType>
+<Association Name="ToProfit"><End Type="SAMPLE.CustomerProfitParameters" Role="P"/><End Type="SAMPLE.CustomerProfitResult" Role="R"/></Association>
 <Association Name="ToResults"><End Type="SAMPLE.TrialBalanceParameters" Role="P"/><End Type="SAMPLE.TrialBalanceResult" Role="R"/></Association>
 <EntityContainer Name="C"><EntitySet Name="TrialBalance" EntityType="SAMPLE.TrialBalanceParameters"/><EntitySet Name="TrialBalanceResults" EntityType="SAMPLE.TrialBalanceResult"/>
+<EntitySet Name="CustomerProfit" EntityType="SAMPLE.CustomerProfitParameters"/><EntitySet Name="CustomerProfitResults" EntityType="SAMPLE.CustomerProfitResult"/>
 <EntitySet Name="CompanyCode" EntityType="SAMPLE.CompanyCodeType"/><EntitySet Name="Ledger" EntityType="SAMPLE.LedgerType"/></EntityContainer>
 </Schema></edmx:DataServices></edmx:Edmx>`;
 
@@ -72,13 +86,14 @@ function journal(today) {
       const raw = { Product: rnd() < 0.5 ? 'RM-0001' : 'RM-0002', ProductGroup: 'PG90', SoldProductGroup: 'MG02' };
       post(`${ym}-04`, cc, rm, [13100000, buy, raw], [12600000, gst], [21100000, -buy - gst]);
       for (let k = 0; k < 14; k++) {
-        const m = goods[int(0, goods.length - 1)], a = about(m), Customer = String(90000100 + int(1, 10));
+        const m = goods[int(0, goods.length - 1)], a = about(m), Customer = String(50000100 + int(1, 10));
         const net = Math.round(int(4e7, 22e7) * scale), disc = rnd() < 0.3 ? Math.round(net * 0.04) : 0, tax = Math.round((net - disc) * 0.12);
         const cost = Math.round(net * (0.6 + rnd() * 0.2)), day = `${ym}-${String(int(5, 27)).padStart(2, '0')}`;
         const sold = { ...a, SoldProduct: m, Customer, Plant: plant };
+        const pieces = Math.ceil(net / 1e6) * 10, pack = m === 'FG-4002'; // one product is sold in bags of ten but costed in pieces
         const open = { Customer, ProfitCenter: a.ProfitCenter };
-        post(day, cc, {}, [12100000, net - disc + tax, open], [41000000, -net, sold], ...(disc ? [[44000000, disc, sold]] : []), [22000000, -tax, open]);
-        post(day, cc, {}, [51000000, cost, sold], [13400000, -cost, { ...a, Plant: plant }]);
+        post(day, cc, {}, [12100000, net - disc + tax, open], [41000000, -net, { ...sold, unit: pack ? 'BAG' : 'PC', qty: pack ? pieces / 10 : pieces }], ...(disc ? [[44000000, disc, sold]] : []), [22000000, -tax, open]);
+        post(day, cc, {}, [51000000, cost, { ...sold, unit: 'PC', qty: pieces }], [13400000, -cost, { ...a, Plant: plant }]);
         post(day, cc, {}, [13400000, Math.round(cost * 1.03), { ...a, Plant: plant }], [13100000, -Math.round(cost * 1.03), { ...raw, ProfitCenter: 'PC900', Plant: plant }]);
         if (rnd() < 0.8) { const paid = Math.round((net - disc + tax) * 0.9); post(`${ym}-28`, cc, open, [10010000, paid, { Customer: '' }], [12100000, -paid]); }
       }
@@ -102,13 +117,37 @@ function parseFilter(text) {
   const unit = () => {
     if (t[i] === '(') { i++; const e = or(); i++; return e; }
     const f = t[i++], op = t[i++], v = t[i++];
-    if (!DIMS.includes(f) || op !== 'eq' || v?.[0] !== "'") throw new Error('Unsupported filter in sample mode');
+    if (!(DIMS.includes(f) || P_DIMS.includes(f)) || op !== 'eq' || v?.[0] !== "'") throw new Error('Unsupported filter in sample mode');
     const val = v.slice(1, -1).replace(/''/g, "'");
     return r => (r[f] || '') === val;
   };
   const e = or();
   if (i !== t.length) throw new Error('Unsupported filter in sample mode');
   return e;
+}
+
+// Like SAP: one line per unit of measure, fiscal period without leading zeros
+function profitRows(lines, { from, to, select, keep }) {
+  const by = select.filter(x => P_DIMS.includes(x)), out = new Map();
+  for (const l of lines) {
+    const kind = P_ACCOUNTS[l.GLAccount];
+    if (!kind || l.date < from || l.date > to) continue;
+    const [y, m] = l.date.split('-').map(Number);
+    const x = { ...l, LedgerFiscalYear: String(m >= FY_START ? y : y - 1), FiscalPeriod: String((m - FY_START + 12) % 12 + 1) };
+    if (!keep(x)) continue;
+    const k = [...by.map(d => x[d] || ''), x.unit || ''].join('|');
+    let r = out.get(k);
+    if (!r) out.set(k, r = { x, sales: 0, discount: 0, cogs: 0, sold: 0, issued: 0 });
+    r[kind] += kind === 'sales' ? -x.amt : x.amt;
+    if (kind === 'sales') r.sold += x.qty;
+    if (kind === 'cogs') r.issued += x.qty;
+  }
+  return [...out.values()].map(({ x, sales, discount, cogs, sold, issued }) => {
+    const row = { CompanyCodeCurrency: 'INR', BaseUnit: x.unit || '', SoldQuantity: String(sold), IssuedQuantity: String(issued) };
+    [sales, discount, sales - discount, cogs, sales - discount - cogs].forEach((v, i) => { row[P_AMOUNTS[i]] = (v / 100).toFixed(2); });
+    for (const d of P_DIMS) { row[d] = x[d] || ''; row[`${d}Name`] = NAMES[d]?.[x[d]] || ''; }
+    return Object.fromEntries(select.map(n => [n, row[n]]));
+  });
 }
 
 export function createSampleClient(today = new Date()) {
@@ -120,10 +159,11 @@ export function createSampleClient(today = new Date()) {
     if (set === 'CompanyCode' || set === 'Ledger') {
       return JSON.stringify({ d: { results: Object.entries(NAMES[set]).map(([k, v]) => ({ [set]: k, [`${set}Name`]: v })) } });
     }
-    const p = /^TrialBalance\(P_FromPostingDate=datetime'(\d{4}-\d\d-\d\d)T00:00:00',P_ToPostingDate=datetime'(\d{4}-\d\d-\d\d)T00:00:00'\)\/Results$/.exec(decodeURIComponent(set));
+    const p = /^(?:TrialBalance|CustomerProfit)\(P_FromPostingDate=datetime'(\d{4}-\d\d-\d\d)T00:00:00',P_ToPostingDate=datetime'(\d{4}-\d\d-\d\d)T00:00:00'\)\/Results$/.exec(decodeURIComponent(set));
     if (!p) throw new Error(`Sample mode cannot answer ${set}`);
     const [, from, to] = p, select = url.searchParams.get('$select').split(',');
     const keep = parseFilter(url.searchParams.get('$filter'));
+    if (set.startsWith('CustomerProfit')) return JSON.stringify({ d: { results: profitRows(lines, { from, to, select, keep }) } });
     const [y, m] = from.split('-').map(Number);
     const fy = `${m >= FY_START ? y : y - 1}-${String(FY_START).padStart(2, '0')}-01`;
     const by = select.filter(s => DIMS.includes(s)), out = new Map();

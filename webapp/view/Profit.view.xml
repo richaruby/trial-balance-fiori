@@ -1,0 +1,116 @@
+<mvc:View controllerName="zfi.trialbalance.controller.Profit" displayBlock="true" height="100%"
+  xmlns="sap.m" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:mvc="sap.ui.core.mvc">
+  <f:DynamicPage id="page" toggleHeaderOnTitleClick="true" busyIndicatorDelay="0">
+    <f:title>
+      <f:DynamicPageTitle>
+        <f:heading><Title text="{i18n>profitTitle}" level="H1"/></f:heading>
+        <f:expandedContent><Text text="{view>/companyText}"/></f:expandedContent>
+        <f:snappedContent><Text text="{view>/companyText}, {view>/periodText}"/></f:snappedContent>
+        <f:actions>
+          <SegmentedButton id="report" selectedKey="{view>/report}" selectionChange=".onReport"><items>
+            <SegmentedButtonItem key="profit" text="{i18n>profitTitle}"/><SegmentedButtonItem key="trial" text="{i18n>trialTitle}"/>
+          </items></SegmentedButton>
+          <ObjectStatus id="system" class="sapUiHideOnPhone" text="{view>/system}" state="{= ${view>/sample} ? 'Warning' : 'None' }"/>
+          <Button id="refresh" text="{i18n>refresh}" press=".onRefresh"/>
+          <Button id="excel" text="{i18n>excel}" type="Emphasized" press=".onExcel" enabled="{view>/canExport}"/>
+        </f:actions>
+      </f:DynamicPageTitle>
+    </f:title>
+    <f:header>
+      <f:DynamicPageHeader pinnable="true" visible="{view>/ready}">
+        <FlexBox wrap="Wrap" class="tbFilters">
+          <VBox><Label text="{i18n>from}" labelFor="from"/>
+            <Select id="from" width="11rem" selectedKey="{view>/state/from}" change=".onFilter" items="{path: 'view>/months', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></Select></VBox>
+          <VBox><Label text="{i18n>to}" labelFor="to"/>
+            <Select id="to" width="11rem" selectedKey="{view>/state/to}" change=".onFilter" items="{path: 'view>/months', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></Select></VBox>
+          <VBox><Label text="{i18n>company}" labelFor="company"/>
+            <MultiComboBox id="company" width="24rem" class="tbCompany" selectedKeys="{view>/state/companies}" selectionFinish=".onCompanies" showSelectAll="true" items="{path: 'view>/companies', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></MultiComboBox></VBox>
+          <VBox><Label text="{i18n>ledger}" labelFor="ledger"/>
+            <Select id="ledger" width="11rem" selectedKey="{view>/state/ledger}" change=".onFilter" items="{path: 'view>/ledgers', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></Select></VBox>
+          <VBox><Label text="{i18n>amounts}" labelFor="unit"/>
+            <Select id="unit" width="9rem" selectedKey="{view>/state/unit}" change=".onFilter" items="{path: 'view>/units', templateShareable: false}"><core:Item key="{view>key}" text="{view>text}"/></Select></VBox>
+        </FlexBox>
+      </f:DynamicPageHeader>
+    </f:header>
+    <f:content>
+      <VBox renderType="Bare">
+        <IconTabHeader id="tabs" visible="{view>/ready}" selectedKey="{view>/state/tab}" select=".onTab" items="{path: 'view>/tabs', templateShareable: false}" class="sapUiSmallMarginBottom">
+          <items><IconTabFilter key="{view>key}" text="{view>text}"/></items>
+        </IconTabHeader>
+        <MessageStrip id="sampleStrip" visible="{= !!${view>/sample} }" type="Warning" showIcon="true" text="{i18n>sampleStrip}" class="sapUiSmallMarginBottom"/>
+        <MessageStrip id="warnStrip" visible="{= !!${view>/warnText} &amp;&amp; ${view>/mode} !== 'checks' }" type="Warning" showIcon="true" text="{view>/warnText}" class="sapUiSmallMarginBottom">
+          <link><Link text="{i18n>openChecks}" press=".onOpenChecks"/></link>
+        </MessageStrip>
+
+        <VBox class="tbCard" visible="{= ${view>/mode} === 'summary' }">
+          <ScrollContainer horizontal="true" vertical="false" width="100%">
+            <Table id="summary" class="tbTable" fixedLayout="false" noDataText="{i18n>profitNone}">
+              <headerToolbar><OverflowToolbar height="auto" style="Clear"><Title text="{i18n>summaryTitle}" level="H2" class="sapUiSmallMarginTopBottom"/></OverflowToolbar></headerToolbar>
+            </Table>
+          </ScrollContainer>
+        </VBox>
+
+        <VBox class="tbCard" visible="{= ${view>/mode} === 'table' }">
+          <HBox alignItems="Center" wrap="Wrap" visible="{= ${view>/state/path}.length > 0 }" class="sapUiSmallMargin">
+            <Button id="back" text="{i18n>back}" icon="sap-icon://nav-back" press=".onBack" class="sapUiSmallMarginEnd"/>
+            <Breadcrumbs id="crumbs" currentLocationText="{view>/title}" separatorStyle="GreaterThan"/>
+          </HBox>
+          <Table id="table" class="tbTable" growing="true" growingThreshold="100" growingScrollToLoad="true" sticky="HeaderToolbar,ColumnHeaders"
+            noDataText="{view>/noData}" items="{path: 'view>/rows', templateShareable: false}">
+            <headerToolbar>
+              <OverflowToolbar height="auto" style="Clear">
+                <VBox class="sapUiTinyMarginTopBottom"><Title id="title" text="{view>/title} ({view>/count})" level="H2"/><Text text="{i18n>profitHint}" class="sapUiHideOnPhone"/></VBox>
+                <ToolbarSpacer/>
+                <Label text="{i18n>brokenDownBy}" labelFor="by" visible="{= ${view>/state/path}.length > 0 }"/>
+                <Select id="by" width="11rem" visible="{= ${view>/state/path}.length > 0 }" selectedKey="{view>/state/by}" change=".onBreakdown" items="{path: 'view>/choices', templateShareable: false}"><core:Item key="{view>id}" text="{view>many}"/></Select>
+                <SearchField id="find" width="14rem" placeholder="{i18n>find}" value="{view>/find}" liveChange=".onFind"/>
+                <Label text="{i18n>order}" labelFor="order"/>
+                <Select id="order" width="14rem" selectedKey="{view>/state/order}" change=".onFilter">
+                  <core:Item key="net" text="{i18n>orderNet}"/><core:Item key="gross" text="{i18n>orderGross}"/><core:Item key="margin" text="{i18n>orderMargin}"/>
+                  <core:Item key="lowMargin" text="{i18n>orderLowMargin}"/><core:Item key="lowPercent" text="{i18n>orderLowPercent}"/><core:Item key="name" text="{i18n>orderName}"/><core:Item key="code" text="{i18n>orderCode}"/>
+                </Select>
+              </OverflowToolbar>
+            </headerToolbar>
+            <columns>
+              <Column width="26%"><ObjectIdentifier title="{view>/one}" text="{view>/unitText}"/><footer><Text text="{view>/totals/label}"/></footer></Column>
+              <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true" visible="{= !!${view>/showQuantity} }"><Text text="{i18n>sold}"/><footer><Text text="{view>/totals/sold}"/></footer></Column>
+              <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true" visible="{= !!${view>/showQuantity} }"><Text text="{i18n>issued}"/><footer><Text text="{view>/totals/issued}"/></footer></Column>
+              <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>gross}"/><footer><Text id="total-gross" text="{view>/totals/gross}"/></footer></Column>
+              <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>discount}"/><footer><Text id="total-discount" text="{view>/totals/discount}"/></footer></Column>
+              <Column hAlign="End"><Text text="{i18n>net}"/><footer><Text id="total-net" text="{view>/totals/net}"/></footer></Column>
+              <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>cogs}"/><footer><Text id="total-cogs" text="{view>/totals/cogs}"/></footer></Column>
+              <Column hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>margin}"/><footer><Text id="total-margin" text="{view>/totals/margin}"/></footer></Column>
+              <Column hAlign="End"><Text text="{i18n>percent}"/><footer><Text id="total-percent" text="{view>/totals/percent}"/></footer></Column>
+            </columns>
+            <items>
+              <ColumnListItem type="Navigation" press=".onRow">
+                <ObjectIdentifier title="{view>name}" text="{view>code}"/>
+                <Text text="{view>sold}"/><Text text="{view>issued}"/>
+                <Text text="{view>gross}" wrapping="false"/><Text text="{view>discount}" wrapping="false"/><Text text="{view>net}" wrapping="false"/><Text text="{view>cogs}" wrapping="false"/>
+                <ObjectNumber number="{view>margin}" emphasized="false" state="{view>marginState}"/><ObjectNumber number="{view>percent}" emphasized="false" state="{view>percentState}"/>
+              </ColumnListItem>
+            </items>
+          </Table>
+        </VBox>
+
+        <VBox class="tbCard" visible="{= ${view>/mode} === 'checks' }">
+          <List id="checks" items="{path: 'view>/checks', templateShareable: false}">
+            <headerToolbar>
+              <OverflowToolbar height="auto" style="Clear"><VBox class="sapUiTinyMarginTopBottom"><Title text="{view>/checksTitle}" level="H2"/><Text text="{view>/checksFor}"/></VBox><ToolbarSpacer/>
+                <Button text="{view>/backTo}" press=".onLeaveChecks"/></OverflowToolbar>
+            </headerToolbar>
+            <CustomListItem><VBox class="sapUiSmallMargin">
+              <ObjectStatus text="{view>title}" state="{view>valueState}" icon="{view>icon}"/><Text text="{view>text}" class="sapUiTinyMarginTop"/>
+            </VBox></CustomListItem>
+          </List>
+        </VBox>
+
+        <IllustratedMessage id="error" visible="{= ${view>/mode} === 'error' }" illustrationType="sapIllus-UnableToLoad" title="{view>/error/title}" description="{view>/error/text}">
+          <additionalContent>
+            <Button text="{i18n>back}" press=".onBack" visible="{= ${view>/state/path}.length > 0 }"/><Button text="{i18n>tryAgain}" type="Emphasized" press=".onRefresh"/>
+          </additionalContent>
+        </IllustratedMessage>
+      </VBox>
+    </f:content>
+  </f:DynamicPage>
+</mvc:View>
